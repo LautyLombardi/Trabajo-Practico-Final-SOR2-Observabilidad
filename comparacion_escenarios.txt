@@ -1,0 +1,185 @@
+Comparacion de escenarios A, B y C
+
+1. Objetivo de la comparacion
+
+El objetivo de esta comparacion es analizar como cambia el comportamiento de una aplicacion Flask ejecutada en Docker 
+cuando se aplican restricciones progresivas de CPU y memoria mediante cgroups.
+
+La comparacion se realizo sobre tres escenarios:
+
+Escenario A:
+CPU limite: sin limite explicito
+Memoria limite: sin limite explicito
+Descripcion: baseline
+
+Escenario B:
+CPU limite: 0.50 CPU
+Memoria limite: 256 MB
+Descripcion: limite moderado
+
+Escenario C:
+CPU limite: 0.25 CPU
+Memoria limite: 128 MB
+Descripcion: limite agresivo
+
+La prueba formal se realizo con hey usando el mismo comando en los tres escenarios:
+
+hey -n 100 -c 10 "http://localhost:5000/cpu?seconds=0.5"
+
+Parametros de la prueba:
+Requests totales: 100
+Concurrencia: 10
+Endpoint probado: /cpu?seconds=0.5
+Objetivo: simular carga de CPU controlada
+
+
+2. Resultados generales de hey
+
+Metrica                         Escenario A        Escenario B        Escenario C
+CPU limite                      Sin limite         0.50 CPU           0.25 CPU
+Memoria limite                  Sin limite         256 MB             128 MB
+Total prueba                    14.5902 s          16.2765 s          18.1605 s
+Average                         1.4052 s           1.5372 s           1.7363 s
+Fastest                         0.5461 s           0.5832 s           0.5618 s
+Slowest                         2.4158 s           2.4127 s           2.8828 s
+Requests/sec                    6.8539             6.1438             5.5065
+Status 200                      100                100                100
+OOMKilled                       false              false              false
+
+
+3. Comparacion de latencia
+
+Metrica                         Escenario A        Escenario B        Escenario C
+Latencia promedio               1.4052 s           1.5372 s           1.7363 s
+Latencia p50                    1.5037 s           1.5832 s           1.7908 s
+Latencia p75                    1.5975 s           1.7203 s           1.9048 s
+Latencia p90                    1.7134 s           1.8627 s           2.0106 s
+Latencia p95                    1.7526 s           1.9885 s           2.1923 s
+Latencia p99                    2.4158 s           2.4127 s           2.8828 s
+
+
+4. Variacion porcentual de latencia
+
+Tomando el escenario A como baseline:
+
+Metrica                         B vs A             C vs A
+Total prueba                    +11.56%            +24.47%
+Latencia promedio               +9.39%             +23.56%
+Latencia p95                    +13.46%            +25.08%
+Requests/sec                    -10.36%            -19.66%
+
+Interpretacion:
+- El escenario B presenta una degradacion moderada respecto del baseline.
+- El escenario C presenta la mayor degradacion general.
+- La latencia p95 aumenta progresivamente desde A hacia C.
+- La cantidad de requests por segundo disminuye a medida que la CPU disponible se reduce.
+
+
+5. Comparacion de CPU throttling
+
+El CPU throttling se midio directamente desde cgroups usando:
+
+docker exec sor2-flask-app cat /sys/fs/cgroup/cpu.stat
+
+Esto se hizo porque cAdvisor no expuso en Prometheus las metricas clasicas:
+
+container_cpu_cfs_throttled_periods_total
+container_cpu_cfs_periods_total
+
+Campos analizados:
+
+nr_throttled:
+Cantidad de veces que el cgroup fue limitado por CPU.
+
+throttled_usec:
+Tiempo total limitado por CPU en microsegundos.
+
+
+6. Resultados de cpu.stat
+
+Metrica                         Escenario A        Escenario B        Escenario C
+nr_throttled antes              0                  11                 275
+nr_throttled despues            0                  173                457
+delta nr_throttled              0                  162                182
+throttled_usec antes            0                  558304             19778666
+throttled_usec despues          0                  14485885           45327586
+delta throttled_usec            0                  13927581           25548920
+delta throttled_sec             0 s                13.93 s            25.55 s
+
+Interpretacion:
+- En el escenario A no hubo CPU throttling.
+- En el escenario B aparecieron 162 eventos adicionales de throttling.
+- En el escenario C aparecieron 182 eventos adicionales de throttling.
+- El tiempo acumulado limitado por CPU fue mucho mayor en C que en B.
+- El escenario C acumulo 25.55 segundos de throttling contra 13.93 segundos en B.
+
+
+7. Comparacion de disponibilidad y errores
+
+Metrica                         Escenario A        Escenario B        Escenario C
+Respuestas HTTP 200             100                100                100
+Errores HTTP                    0                  0                  0
+OOMKilled                       false              false              false
+Estado final app                OK                 OK                 OK
+
+Interpretacion:
+En los tres escenarios la aplicacion respondio correctamente las 100 solicitudes de la prueba formal con hey. 
+No se observaron errores HTTP ni eventos OOM. Esto indica que la aplicacion se degrado en terminos de latencia y throughput, 
+pero no llego a fallar completamente.
+
+
+8. Analisis tecnico
+
+Los resultados muestran una relacion clara entre la restriccion de CPU y la degradacion del rendimiento de la aplicacion.
+
+En el escenario A, la aplicacion no tenia limites explicitos de recursos. En esta condicion, la prueba completo 100 requests
+ en 14.5902 segundos, con una latencia p95 de 1.7526 segundos y 6.8539 requests por segundo. No se registro CPU throttling.
+
+En el escenario B, se aplico un limite moderado de 0.50 CPU y 256 MB de memoria. En esta condicion, el tiempo total aumento 
+a 16.2765 segundos, la latencia p95 subio a 1.9885 segundos y el throughput bajo a 6.1438 requests por segundo. Ademas, 
+se observaron 162 eventos adicionales de throttling y 13.93 segundos acumulados de tiempo limitado por CPU.
+
+En el escenario C, con un limite agresivo de 0.25 CPU y 128 MB de memoria, la degradacion fue mayor. El tiempo total de la
+ prueba aumento a 18.1605 segundos, la latencia p95 subio a 2.1923 segundos y el throughput cayo a 5.5065 requests por segundo.
+ Tambien se registraron 182 eventos adicionales de throttling y 25.55 segundos acumulados de tiempo limitado por CPU.
+
+Estos resultados muestran que la restriccion de CPU impacto directamente sobre el tiempo de respuesta de la aplicacion.
+ A medida que se redujo la CPU disponible, aumento la latencia y disminuyo la cantidad de requests procesadas por segundo.
+
+
+9. Respuesta a la pregunta de investigacion
+
+Pregunta:
+
+¿Como cambia el tiempo de respuesta de una aplicacion web en Docker cuando se le restringen CPU y memoria con cgroups,
+ y puede Prometheus alertar esa degradacion antes de que el usuario la note?
+
+Respuesta preliminar:
+
+Al restringir progresivamente los recursos del contenedor Docker, el tiempo de respuesta de la aplicacion aumento y el 
+throughput disminuyo. La latencia p95 paso de 1.7526 segundos en el escenario A a 1.9885 segundos en el escenario B y 2.1923 segundos
+ en el escenario C. Al mismo tiempo, los requests por segundo bajaron de 6.8539 en A a 6.1438 en B y 5.5065 en C.
+
+La medicion directa desde cgroups permitio confirmar que, al aplicar limites de CPU, aparecieron eventos de CPU throttling. 
+El escenario A no registro throttling, mientras que B acumulo 13.93 segundos de throttling y C acumulo 25.55 segundos.
+
+Prometheus tambien permitio alertar la degradacion mediante la regla FlaskLatenciaP95Alta, que paso a estado FIRING cuando 
+la latencia p95 supero el umbral configurado. Por lo tanto, el stack de observabilidad pudo detectar una degradacion de 
+rendimiento antes de que la aplicacion cayera o devolviera errores HTTP.
+
+
+10. Conclusion de la comparacion
+
+La comparacion A/B/C permite concluir que:
+
+1. La aplicacion se mantiene disponible en los tres escenarios.
+2. No hubo eventos OOM en las pruebas realizadas.
+3. La degradacion principal estuvo asociada a la restriccion de CPU.
+4. La latencia p95 aumento progresivamente al reducir la CPU disponible.
+5. Los requests por segundo disminuyeron al aumentar la restriccion.
+6. Los eventos de CPU throttling aparecieron solo cuando se aplicaron limites de CPU.
+7. El escenario C fue el mas degradado, con mayor latencia p95, menor throughput y mayor tiempo acumulado de throttling.
+8. Prometheus permitio detectar la degradacion mediante alertas de latencia.
+
+Estos resultados validan el enfoque experimental del trabajo y permiten relacionar observabilidad, Docker, cgroups,
+ scheduling, CPU throttling y monitoreo con Prometheus/Grafana.

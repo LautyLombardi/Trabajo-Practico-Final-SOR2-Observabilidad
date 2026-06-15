@@ -1,0 +1,2 @@
+error 1 --> puerto 8080 no disponibles --> se coloco el 8081
+error 2 --> cadvisor no muestra el throttling --> se consulta desde cgroups

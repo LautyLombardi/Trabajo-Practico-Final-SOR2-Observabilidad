@@ -1,0 +1,126 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Arquitectura con protocolos y puertos" id="0">
+    <mxGraphModel dx="1585" dy="877" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=28;fontStyle=1;align=center;verticalAlign=middle;" value="Arquitectura del entorno experimental de observabilidad" vertex="1">
+          <mxGeometry height="50" width="1060" x="270" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="host" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef4ff;strokeColor=#6c8ebf;strokeWidth=2;fontSize=18;fontStyle=1;verticalAlign=top;spacingTop=12;" value="Host local / PC del usuario" vertex="1">
+          <mxGeometry height="580" width="310" x="45" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="docker" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f7f7f7;strokeColor=#666666;strokeWidth=2;fontSize=18;fontStyle=1;verticalAlign=top;spacingTop=12;" value="Entorno Docker Compose - red interna del laboratorio" vertex="1">
+          <mxGeometry height="580" width="1120" x="415" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="hey" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=16;" value="hey&#xa;Generador de carga HTTP&#xa;Comando: hey -n 100 -c 10" vertex="1">
+          <mxGeometry height="105" width="230" x="85" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=16;" value="Navegador&#xa;Acceso a interfaces web&#xa;Flask / Prometheus / Grafana / cAdvisor" vertex="1">
+          <mxGeometry height="125" width="230" x="85" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="flask" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=16;" value="Flask App&#xa;sor2-flask-app&#xa;Puerto publicado: 5000 -&gt; 5000&#xa;Endpoints: /health /cpu /memory /metrics" vertex="1">
+          <mxGeometry height="145" width="270" x="480" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="prom" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;fontSize=16;" value="Prometheus&#xa;sor2-prometheus&#xa;Puerto publicado: 9090 -&gt; 9090&#xa;Scrape jobs: flask_app / cadvisor" vertex="1">
+          <mxGeometry height="145" width="280" x="920" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="grafana" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;fontSize=16;" value="Grafana&#xa;sor2-grafana&#xa;Puerto publicado: 3000 -&gt; 3000&#xa;Dashboards y visualizacion" vertex="1">
+          <mxGeometry height="125" width="280" x="970" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="cadvisor" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;fontSize=16;" value="cAdvisor&#xa;sor2-cadvisor&#xa;Puerto host: 8081 -&gt; interno: 8080&#xa;Metricas de contenedores" vertex="1">
+          <mxGeometry height="135" width="270" x="590" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="cgroups" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=15;" value="cgroups / cpu.stat&#xa;Lectura directa desde el contenedor&#xa;nr_throttled / throttled_usec&#xa;OOMKilled por docker inspect" vertex="1">
+          <mxGeometry height="155" width="210" x="1265" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="evidence" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;strokeWidth=2;fontSize=15;" value="Evidencias&#xa;capturas, logs, salidas hey, dashboards, README" vertex="1">
+          <mxGeometry height="105" width="210" x="1265" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="l1" edge="1" parent="1" source="hey" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="flask" value="HTTP GET /cpu?&lt;br&gt;seconds=0.5&lt;br&gt;TCP 5000">
+          <mxGeometry relative="1" x="0.0303" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="360" y="278" />
+              <mxPoint x="360" y="278" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l2" edge="1" parent="1" source="prom" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="flask" value="HTTP GET /metrics&#xa;TCP 5000">
+          <mxGeometry relative="1" x="-0.0588" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="870" y="277" />
+              <mxPoint x="870" y="277" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l3" edge="1" parent="1" source="prom" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="cadvisor" value="HTTP GET /metrics&#xa;TCP 8080 interno">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l4" edge="1" parent="1" source="grafana" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="prom" value="HTTP API / PromQL&#xa;TCP 9090">
+          <mxGeometry relative="1" x="-0.4595" y="-10" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="1110" y="380" />
+              <mxPoint x="1110" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l5" edge="1" parent="1" source="browser" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="grafana" value="HTTP UI&#xa;TCP 3000">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l6" edge="1" parent="1" source="browser" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="prom" value="HTTP UI&#xa;TCP 9090">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="430" />
+              <mxPoint x="1060" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l7" edge="1" parent="1" source="browser" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="flask" value="HTTP UI / endpoints&#xa;TCP 5000">
+          <mxGeometry relative="1" x="-0.0594" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="140" y="380" />
+              <mxPoint x="560" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l8" edge="1" parent="1" source="browser" style="endArrow=block;html=1;rounded=0;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="cadvisor" value="HTTP UI&#xa;TCP 8081 host">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="510" />
+              <mxPoint x="460" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l9" edge="1" parent="1" source="flask" style="endArrow=block;html=1;rounded=0;dashed=1;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="cgroups" value="docker exec cat /sys/fs/cgroup/cpu.stat&#xa;lectura local del cgroup">
+          <mxGeometry relative="1" x="0.7849" as="geometry">
+            <mxPoint y="1" as="offset" />
+            <Array as="points">
+              <mxPoint x="615" y="170" />
+              <mxPoint x="1370" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l10" edge="1" parent="1" source="cgroups" style="endArrow=block;html=1;rounded=0;dashed=1;strokeWidth=2;fontSize=14;edgeStyle=orthogonalEdgeStyle;" target="evidence" value="capturas y resultados">
+          <mxGeometry relative="1" x="0.1579" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=14;align=left;spacing=10;" value="Leyenda: las flechas indican el sentido de la comunicacion principal. Prometheus realiza scraping sobre Flask y cAdvisor; Grafana consulta Prometheus; hey genera carga contra Flask; el navegador accede a las interfaces publicadas en el host." vertex="1">
+          <mxGeometry height="70" width="1120" x="415" y="720" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

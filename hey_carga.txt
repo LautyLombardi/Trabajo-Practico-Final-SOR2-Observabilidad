@@ -1,0 +1,225 @@
+Prueba formal con hey
+
+Comando usado:
+hey -n 100 -c 10 "http://localhost:5000/cpu?seconds=0.5"
+
+Objetivo:
+Comparar el comportamiento de la aplicacion Flask containerizada bajo tres escenarios de recursos:
+A - sin limites explicitos
+B - limite moderado de CPU y memoria
+C - limite agresivo de CPU y memoria
+
+------------------------------------------------------------
+Escenario A - Sin limites
+------------------------------------------------------------
+
+Memory:
+0
+
+NanoCpus:
+0
+
+Equivalencia:
+Sin limite explicito de memoria.
+Sin limite explicito de CPU.
+
+Resultado hey:
+Total: 14.5902 s
+Slowest: 2.4158 s
+Fastest: 0.5461 s
+Average: 1.4052 s
+Requests/sec: 6.8539
+
+Latencia:
+10%: 1.0850 s
+25%: 1.2166 s
+50%: 1.5037 s
+75%: 1.5975 s
+90%: 1.7134 s
+95%: 1.7526 s
+99%: 2.4158 s
+
+Status code distribution:
+[200] 100 responses
+
+OOMKilled:
+false
+
+cpu.stat antes:
+nr_periods: 0
+nr_throttled: 0
+throttled_usec: 0
+
+cpu.stat despues:
+nr_periods: 0
+nr_throttled: 0
+throttled_usec: 0
+
+Deltas:
+delta nr_periods: 0
+delta nr_throttled: 0
+delta throttled_usec: 0
+delta throttled_sec: 0 s
+
+Observaciones:
+En el escenario A no se registraron eventos de CPU throttling. Todas las respuestas fueron HTTP 200 y 
+el contenedor no fue terminado por OOM. Este escenario funciona como linea base para comparar contra los
+ escenarios con limites de recursos.
+
+
+------------------------------------------------------------
+Escenario B - Limite moderado
+------------------------------------------------------------
+
+Memory:
+268435456
+
+NanoCpus:
+500000000
+
+Equivalencia:
+Memoria limite: 256 MB
+CPU limite: 0.50 CPU
+
+Resultado hey:
+Total: 16.2765 s
+Slowest: 2.4127 s
+Fastest: 0.5832 s
+Average: 1.5372 s
+Requests/sec: 6.1438
+
+Latencia:
+10%: 1.2022 s
+25%: 1.3781 s
+50%: 1.5832 s
+75%: 1.7203 s
+90%: 1.8627 s
+95%: 1.9885 s
+99%: 2.4127 s
+
+Status code distribution:
+[200] 100 responses
+
+OOMKilled:
+false
+
+cpu.stat antes:
+nr_periods: 26
+nr_throttled: 11
+throttled_usec: 558304
+
+cpu.stat despues:
+nr_periods: 203
+nr_throttled: 173
+throttled_usec: 14485885
+
+Deltas:
+delta nr_periods: 177
+delta nr_throttled: 162
+delta throttled_usec: 13927581
+delta throttled_sec: 13.93 s
+
+Observaciones:
+En el escenario B se observa degradacion respecto del baseline. El tiempo total de la prueba aumenta, 
+la latencia promedio sube y los requests por segundo bajan. Tambien aparecen eventos de CPU throttling 
+medidos desde cgroups. Todas las respuestas fueron HTTP 200 y no se produjo OOM.
+
+
+------------------------------------------------------------
+Escenario C - Limite agresivo
+------------------------------------------------------------
+
+Memory:
+134217728
+
+NanoCpus:
+250000000
+
+Equivalencia:
+Memoria limite: 128 MB
+CPU limite: 0.25 CPU
+
+Resultado hey:
+Total: 18.1605 s
+Slowest: 2.8828 s
+Fastest: 0.5618 s
+Average: 1.7363 s
+Requests/sec: 5.5065
+
+Latencia:
+10%: 1.3936 s
+25%: 1.6058 s
+50%: 1.7908 s
+75%: 1.9048 s
+90%: 2.0106 s
+95%: 2.1923 s
+99%: 2.8828 s
+
+Status code distribution:
+[200] 100 responses
+
+OOMKilled:
+false
+
+cpu.stat antes:
+nr_periods: 2347
+nr_throttled: 275
+throttled_usec: 19778666
+
+cpu.stat despues:
+nr_periods: 2582
+nr_throttled: 457
+throttled_usec: 45327586
+
+Deltas:
+delta nr_periods: 235
+delta nr_throttled: 182
+delta throttled_usec: 25548920
+delta throttled_sec: 25.55 s
+
+Observaciones:
+En el escenario C se observa la mayor degradacion de los tres escenarios. 
+El tiempo total de la prueba aumenta, la latencia promedio y la latencia p95 son las mas altas, y 
+los requests por segundo son los mas bajos. Tambien se registra el mayor tiempo total de CPU throttling.
+ A pesar del limite agresivo, todas las respuestas fueron HTTP 200 y el contenedor no fue terminado por OOM.
+
+
+------------------------------------------------------------
+Tabla comparativa
+------------------------------------------------------------
+
+| Metrica | Escenario A | Escenario B | Escenario C |
+|---|---:|---:|---:|
+| CPU limite | Sin limite | 0.50 CPU | 0.25 CPU |
+| Memoria limite | Sin limite | 256 MB | 128 MB |
+| Total prueba | 14.5902 s | 16.2765 s | 18.1605 s |
+| Average | 1.4052 s | 1.5372 s | 1.7363 s |
+| Latencia p95 | 1.7526 s | 1.9885 s | 2.1923 s |
+| Latencia p99 | 2.4158 s | 2.4127 s | 2.8828 s |
+| Requests/sec | 6.8539 | 6.1438 | 5.5065 |
+| Status 200 | 100 | 100 | 100 |
+| delta nr_throttled | 0 | 162 | 182 |
+| delta throttled_usec | 0 | 13927581 | 25548920 |
+| delta throttled_sec | 0 s | 13.93 s | 25.55 s |
+| OOMKilled | false | false | false |
+
+------------------------------------------------------------
+Analisis preliminar
+------------------------------------------------------------
+
+La prueba formal con hey muestra una tendencia consistente: al restringir progresivamente 
+los recursos del contenedor, el rendimiento de la aplicacion se degrada.
+
+En el escenario A, sin limites explicitos, no se registraron eventos de CPU throttling y la aplicacion 
+respondio las 100 solicitudes con codigo HTTP 200.
+
+En el escenario B, con limite moderado de CPU y memoria, el tiempo total de la prueba aumento 
+de 14.5902 s a 16.2765 s, la latencia p95 subio de 1.7526 s a 1.9885 s y los requests por segundo bajaron de 6.8539 a 6.1438. 
+Tambien se registraron 162 eventos adicionales de throttling y 13.93 segundos acumulados de tiempo limitado por CPU.
+
+En el escenario C, con limite agresivo, la degradacion fue mayor. El tiempo total subio a 18.1605 s, la 
+latencia p95 alcanzo 2.1923 s y los requests por segundo bajaron a 5.5065. Ademas, se registraron 182 eventos 
+adicionales de throttling y 25.55 segundos acumulados de tiempo limitado por CPU.
+
+No se observaron eventos OOM en ninguno de los tres escenarios. Esto indica que, para esta prueba puntual, 
+la degradacion principal estuvo asociada a la restriccion de CPU y no al agotamiento de memoria.

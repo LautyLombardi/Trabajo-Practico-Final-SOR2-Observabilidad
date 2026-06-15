@@ -1,0 +1,91 @@
+Escenario A - Baseline sin limites
+
+Fecha/hora: 25/5/2026 13:23 hs
+Aplicacion: Flask containerizada
+CPU limite Docker: sin limite explicito
+Memoria limite Docker: sin limite explicito
+
+Carga ejecutada:
+- 40 requests a /cpu?seconds=0.5
+- 10 requests a /memory?mb=30&seconds=1
+
+Valores observados:
+- Latencia p95 aproximada: 2425 ms
+- Requests por segundo aproximado: 0.058
+- CPU maxima aproximada: 0.0013
+- Memoria maxima aproximada: 90.69 MB
+- nr_throttled antes: 0
+- nr_throttled despues: 0
+- delta nr_throttled: 0
+- throttled_usec antes: 0
+- throttled_usec despues: 0
+- delta throttled_usec: 0
+- delta throttled_sec: 0 s
+- OOMKilled: false
+- Alertas disparadas: Latencia p95
+- Observaciones: En el escenario baseline no se registraron eventos de CPU throttling
+ni eventos OOM. La alerta de latencia p95 se disparo porque el endpoint /cpu 
+genera carga artificial y la prueba se realizo con requests secuenciales, 
+lo que eleva el tiempo de respuesta observado.
+
+Escenario B - Limite moderado de CPU y memoria
+
+Fecha/hora: 25/5/2026 14:17
+Aplicacion: Flask containerizada
+CPU limite Docker: 0.50
+Memoria limite Docker: 256 MB
+
+Carga ejecutada:
+- 40 requests a /cpu?seconds=0.5
+- 10 requests a /memory?mb=30&seconds=1
+
+Valores observados:
+- Latencia p95 aproximada: 2100.11 ms
+- Requests por segundo aproximado: 0.15
+- CPU maxima aproximada: 0.039
+- Memoria maxima aproximada: 63.61 MB
+- nr_throttled antes: 9
+- nr_throttled despues: 225
+- delta nr_throttled: 216
+- throttled_usec antes: 382989
+- throttled_usec despues: 10102239
+- delta throttled_usec: 9719250
+- delta throttled_sec: 9.72 s
+- OOMKilled: false
+- Alertas disparadas: Latencia p95
+- Observaciones: En el escenario B se observaron eventos de CPU throttling 
+luego de aplicar un limite moderado de CPU. La aplicacion no fue terminada por 
+OOM y se mantuvo disponible. La degradacion principal observada corresponde al 
+aumento del tiempo de respuesta y a la aparicion de throttling a nivel de cgroups.
+
+Escenario C - Limite agresivo de CPU y memoria
+
+Fecha/hora: 25/5/2026 14:33 hs
+Aplicacion: Flask containerizada
+CPU limite Docker: 0.25
+Memoria limite Docker: 128 MB
+
+Carga ejecutada:
+- 40 requests a /cpu?seconds=0.5
+- Requests a /memory?mb=60&seconds=2
+
+Valores observados:
+- Latencia p95 aproximada: 1733.1 ms
+- Requests por segundo aproximado: 0.143
+- CPU maxima aproximada: 0.023
+- Memoria maxima aproximada: 33.17 MB
+- nr_throttled antes: 18
+- nr_throttled despues: 267
+- delta nr_throttled: 249
+- throttled_usec antes: 1278792
+- throttled_usec despues: 18314063
+- delta throttled_usec: 17035271
+- delta throttled_sec: 17.04 s
+- OOMKilled: false
+- Alertas disparadas: Latencia p95
+- Estado final de la app: ok
+- Observaciones: En el escenario C se observo una mayor cantidad de eventos 
+de CPU throttling que en el escenario B. A pesar de tener limites mas agresivos de CPU
+y memoria, la aplicacion no fue terminada por OOM y se mantuvo disponible.
+El resultado indica que la degradacion principal estuvo asociada a restriccion 
+de CPU y no a agotamiento de memoria.

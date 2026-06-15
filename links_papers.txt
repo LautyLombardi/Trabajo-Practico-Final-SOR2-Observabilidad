@@ -1,0 +1,12 @@
+Academicos
+https://arxiv.org/abs/2010.10350
+https://arxiv.org/abs/2311.07818
+https://arxiv.org/abs/2203.14076
+https://arxiv.org/abs/2002.02806
+https://arxiv.org/abs/2510.02991
+Tecnicos
+https://docs.docker.com/engine/containers/resource_constraints/
+https://docs.kernel.org/admin-guide/cgroup-v2.html
+https://prometheus.io/docs/introduction/overview/
+https://grafana.com/docs/grafana/latest/fundamentals/
+https://github.com/google/cadvisor
