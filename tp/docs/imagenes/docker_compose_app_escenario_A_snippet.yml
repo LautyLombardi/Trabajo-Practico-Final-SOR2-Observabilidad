@@ -1,0 +1,9 @@
+  app:
+    build:
+      context: ./app
+    image: sor2-flask-observabilidad:1.0
+    container_name: sor2-flask-app
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000

@@ -1,0 +1,45 @@
+services:
+  app:
+    build:
+      context: ./app
+    image: sor2-flask-observabilidad:1.0
+    container_name: sor2-flask-app
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sor2-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml
+    depends_on:
+      - app
+      - cadvisor
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sor2-grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: sor2-cadvisor
+    ports:
+      - "8081:8080"
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro

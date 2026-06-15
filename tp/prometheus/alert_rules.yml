@@ -1,0 +1,42 @@
+groups:
+  - name: sor2_alertas_flask
+    rules:
+      - alert: FlaskAppDown
+        expr: up{job="flask_app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          escenario: observabilidad-docker
+        annotations:
+          summary: "La aplicacion Flask no esta disponible"
+          description: "Prometheus no puede consultar el endpoint /metrics de la aplicacion Flask."
+
+      - alert: FlaskLatenciaP95Alta
+        expr: histogram_quantile(0.95, sum(rate(flask_http_request_duration_seconds_bucket[1m])) by (le)) > 0.8
+        for: 30s
+        labels:
+          severity: warning
+          escenario: observabilidad-docker
+        annotations:
+          summary: "Latencia p95 alta en la aplicacion Flask"
+          description: "La latencia p95 supero los 800 ms durante al menos 30 segundos."
+
+      - alert: FlaskErrores5xx
+        expr: sum(rate(flask_http_requests_total{http_status=~"5.."}[1m])) > 0
+        for: 30s
+        labels:
+          severity: warning
+          escenario: observabilidad-docker
+        annotations:
+          summary: "Errores HTTP 5xx detectados"
+          description: "La aplicacion Flask esta devolviendo errores del lado servidor."
+
+      - alert: FlaskMemoriaAlta
+        expr: max(container_memory_usage_bytes{container_label_com_docker_compose_service="app"}) / 1024 / 1024 > 100
+        for: 30s
+        labels:
+          severity: warning
+          escenario: observabilidad-docker
+        annotations:
+          summary: "Uso de memoria alto en el contenedor Flask"
+          description: "El contenedor Flask supero los 100 MB de memoria usada durante al menos 30 segundos."
